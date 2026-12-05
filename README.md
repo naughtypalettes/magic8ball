@@ -27,3 +27,4 @@ Edit the `ANSWERS` list at the top of `app.js`.
 - `customization.js` is the one shared settings object (`localStorage` key `m8b.customization`): `get()`, `set(key, value)`, `onChange(fn)`. Keys: `color`, `halftone` (`cellScale`, `angle`, `ink`, `paper`), `glow`, `stickers`. `app.js` applies `color` and `halftone` live.
 - `app.js` exports `THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom` (also on `window.ask8`). Add decals to `ball`: the 8 faces +Z, the window faces -Z.
 - After each answer is shown the page fires `window` event `m8b:ask` with `detail: { via: 'tap' | 'shake', answer }`.
+- Collector balls: `collection.js` holds the series, unlock rules and usage stats (`localStorage` keys `m8b.stats`, `m8b.collection`); `rewards.js` counts `m8b:ask` events and draws the header button, Collection sheet and unlock card. Equipping a ball merges its `ink`/`paper` into `customization.js`'s `halftone`. `window.ask8.rewards` exposes the API for testing.
