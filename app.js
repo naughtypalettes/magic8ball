@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import * as custom from './customization.js';
 
 // ---------------------------------------------------------------------------
 // Answers: 10 yes, 5 maybe, 5 no (original wording)
@@ -10,8 +11,6 @@ const ANSWERS = [
   'Not a chance', 'Doubt it', 'Better skip it', 'The stars say no', 'Not today',
 ];
 
-const PAPER = [0.992, 0.992, 0.984];
-const INK = [0.07, 0.07, 0.07];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = (id) => document.getElementById(id);
@@ -273,20 +272,20 @@ const halftone = new THREE.ShaderMaterial({
     tScene: { value: rt.texture },
     res: { value: new THREE.Vector2(1, 1) },
     cell: { value: 8 },
-    paper: { value: new THREE.Vector3(...PAPER) },
-    ink: { value: new THREE.Vector3(...INK) },
+    angle: { value: Math.PI / 4 },
+    paper: { value: new THREE.Vector3(1, 1, 1) },
+    ink: { value: new THREE.Vector3(0, 0, 0) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tScene; uniform vec2 res; uniform float cell; uniform vec3 paper; uniform vec3 ink;
+    uniform sampler2D tScene; uniform vec2 res; uniform float cell; uniform float angle; uniform vec3 paper; uniform vec3 ink;
     varying vec2 vUv;
     float lum(vec2 uv) {
       vec3 c = clamp(texture2D(tScene, uv).rgb, 0.0, 1.0);
       return pow(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1.0 / 2.2);
     }
     void main() {
-      const float A = 0.7853982;
-      float ca = cos(A), sa = sin(A);
+      float ca = cos(angle), sa = sin(angle);
       vec2 px = vUv * res;
       vec2 p = vec2(ca * px.x - sa * px.y, sa * px.x + ca * px.y);
       vec2 cc = (floor(p / cell) + 0.5) * cell;
@@ -312,6 +311,22 @@ post.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), halftone));
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 // ---------------------------------------------------------------------------
+// Customisation (see customization.js)
+// ---------------------------------------------------------------------------
+let baseCell = 8;
+const hexToVec = (hex, v) => { const c = new THREE.Color(hex).getRGB({}, THREE.SRGBColorSpace); return v.set(c.r, c.g, c.b); };
+function applyCustom() {
+  const c = custom.get();
+  const h = { ...custom.defaults.halftone, ...(c.halftone || {}) };
+  shellMat.color.set(c.color || custom.defaults.color);
+  halftone.uniforms.cell.value = baseCell * (h.cellScale || 1);
+  halftone.uniforms.angle.value = THREE.MathUtils.degToRad(h.angle ?? 45);
+  hexToVec(h.ink, halftone.uniforms.ink.value);
+  hexToVec(h.paper, halftone.uniforms.paper.value);
+}
+custom.onChange(applyCustom);
+
+// ---------------------------------------------------------------------------
 // Sizing
 // ---------------------------------------------------------------------------
 function resize() {
@@ -330,7 +345,8 @@ function resize() {
   camera.updateProjectionMatrix();
   // dot size follows the ball's on-screen size, like a printed cut-out
   const ballPx = (h / (2 * Math.tan(half) * dist)) * 2;
-  halftone.uniforms.cell.value = THREE.MathUtils.clamp(ballPx / 70, 3.5, 7.5) * pr;
+  baseCell = THREE.MathUtils.clamp(ballPx / 70, 3.5, 7.5) * pr;
+  applyCustom();
 }
 new ResizeObserver(resize).observe(stage);
 
@@ -413,7 +429,7 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const tmpQ = new THREE.Quaternion();
 const ID_Q = new THREE.Quaternion();
 
-function ask() {
+function ask(via = 'tap') {
   if (st.phase === 'shake' || st.phase === 'rise') return;
   unlockAudio();
   slosh();
@@ -421,6 +437,7 @@ function ask() {
   st.phase = 'shake';
   st.t0 = performance.now();
   st.dieFrom = st.dieP;
+  st.via = via;
   live.textContent = '';
 }
 
@@ -463,6 +480,8 @@ function update(now) {
       chime();
       buzz(15);
       live.textContent = st.answer;
+      // Other features (e.g. collector rewards) listen for this
+      window.dispatchEvent(new CustomEvent('m8b:ask', { detail: { via: st.via, answer: st.answer } }));
     }
   } else if (st.phase === 'return') {
     const k = clamp01(t / RETURN_MS);
@@ -517,7 +536,7 @@ const endDrag = (e, cancelled) => {
   drag.on = false;
   if (!drag.moved && !cancelled) {
     requestMotion();
-    ask();
+    ask('tap');
   }
 };
 stage.addEventListener('pointerup', (e) => endDrag(e, false));
@@ -546,7 +565,7 @@ function onMotion(e) {
   shake.last = now;
   if (shake.hits >= 3) {
     shake.hits = 0;
-    ask();
+    ask('shake');
   }
 }
 function listenMotion() {
@@ -605,5 +624,5 @@ fontsReady.then(() => {
 
 // Hooks for tests and for features that build on the ball (stickers, colours...).
 // `ball` turns between the 8 side (+Z) and the window side (-Z); add decals to `ball`.
-export { THREE, scene, root, ball, shellMat, capMat, halftone, ask };
-window.ask8 = { THREE, scene, root, ball, shellMat, capMat, halftone, ask, state: st };
+export { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom };
+window.ask8 = { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom, state: st };
