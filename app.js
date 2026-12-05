@@ -422,12 +422,17 @@ new ResizeObserver(resize).observe(stage);
 // Sound and haptics
 // ---------------------------------------------------------------------------
 let audio = null;
+const SPEAKER = '<path fill="currentColor" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/>';
+const SOUND_ON_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${SPEAKER}<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const SOUND_OFF_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${SPEAKER}<path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 let soundOn = true;
 try { soundOn = localStorage.getItem('ask8-sound') !== 'off'; } catch {}
 function setSound(on) {
   soundOn = on;
+  // icon button: the name stays "Sound", aria-pressed carries on/off for screen readers
   soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+  soundBtn.title = on ? 'Sound on' : 'Sound off';
+  soundBtn.innerHTML = on ? SOUND_ON_SVG : SOUND_OFF_SVG;
   try { localStorage.setItem('ask8-sound', on ? 'on' : 'off'); } catch {}
 }
 setSound(soundOn);

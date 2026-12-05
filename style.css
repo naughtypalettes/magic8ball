@@ -46,7 +46,9 @@ body {
 
 h1 {
   margin: 0;
-  font: 900 clamp(30px, 7vw, 46px)/1.05 Archivo, "Arial Black", sans-serif;
+  /* one line next to the header buttons, even on a 320px phone */
+  font: 900 clamp(24px, calc(10vw - 8px), 46px)/1.05 Archivo, "Arial Black", sans-serif;
+  white-space: nowrap;
   letter-spacing: -0.02em;
 }
 #hint {
@@ -166,7 +168,8 @@ h1 {
 .swatch.custom span { font: 900 22px/1 Archivo, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .pill { white-space: nowrap; }
-.pill.icon { display: grid; place-items: center; width: 44px; padding: 0; }
+.pill.icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; }
+.top-actions, .cb-actions { flex: none; align-items: center; }
 
 /* Halftone section (halftone-ui.js) */
 .cz-section h4 { margin: 16px 0 8px; font: 600 13px/1 Inter, sans-serif; color: var(--soft); }
@@ -199,3 +202,9 @@ h1 {
 .ht-preset:focus-visible, .ht-chip:focus-visible, .ht-reset:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* while the sheet is open the camera lifts the ball above it (app.js); the hint makes room */
 body.customizing .bottom { visibility: hidden; }
+
+/* short landscape phones: the hint sits beside the ball instead of across it */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bottom { flex-direction: row; justify-content: space-between; align-items: flex-end; text-align: left; padding-bottom: calc(var(--safe-b) + 16px); }
+  #hint { max-width: min(30ch, 32vw); font-size: 15px; text-wrap: pretty; }
+}
