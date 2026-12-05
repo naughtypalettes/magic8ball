@@ -1,0 +1,107 @@
+/*
+VOICE   playful, a little uncanny, like a toy from a print ad
+IDEA    a halftone newspaper cut-out of a glossy eight ball
+PICTURE the 3D ball itself, rendered as printed ink dots
+COLOUR  paper white and ink black, nothing else
+TYPE    Archivo Black for the title, Barlow Condensed on the die
+*/
+:root {
+  --paper: #fdfdfb;
+  --ink: #121212;
+  --soft: #6b6b6b;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.top, .bottom {
+  position: fixed;
+  left: 0; right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+.top { top: 0; padding-top: calc(var(--safe-t) + 18px); justify-content: space-between; }
+.bottom {
+  bottom: 0;
+  padding-bottom: calc(var(--safe-b) + 22px);
+  flex-direction: column;
+  text-align: center;
+}
+.top > *, .bottom > * { pointer-events: auto; }
+
+h1 {
+  margin: 0;
+  font: 900 clamp(30px, 7vw, 46px)/1.05 Archivo, "Arial Black", sans-serif;
+  letter-spacing: -0.02em;
+}
+#hint {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 16px;
+  color: var(--soft);
+  text-wrap: balance;
+}
+
+.pill {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 15px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.pill.solid { background: var(--ink); color: var(--paper); }
+.pill:focus-visible, #stage:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.pill[aria-pressed="false"] { color: var(--soft); border-color: var(--soft); }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+#stage:focus-visible { outline-offset: -6px; }
+#gl { display: block; width: 100%; height: 100%; }
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 20px Archivo, sans-serif;
+  color: var(--soft);
+}
+.loading[hidden] { display: none; }
+
+.sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

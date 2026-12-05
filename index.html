@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask The 8</title>
+<meta name="description" content="A 3D eight ball for quick answers. Tap the ball or shake your phone.">
+<meta name="theme-color" content="#fdfdfb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ask The 8">
+<meta name="application-name" content="Ask The 8">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Barlow+Condensed:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Ask The 8</h1>
+    <button id="sound" class="pill" type="button" aria-pressed="true">Sound on</button>
+  </header>
+
+  <button id="stage" type="button" aria-label="Ask the ball a question" aria-describedby="hint">
+    <canvas id="gl"></canvas>
+    <span id="loading" class="loading">Inking the ball…</span>
+  </button>
+
+  <footer class="bottom">
+    <p id="hint">Think of a yes-or-no question, then tap the ball.</p>
+    <button id="motion" class="pill solid" type="button" hidden>Turn on shake</button>
+  </footer>
+
+  <div id="live" class="sr" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
