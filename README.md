@@ -1,4 +1,4 @@
-# Ask the 8
+# Ask The 8
 
 A 3D eight ball for quick answers, drawn like a halftone print. Ask a yes-or-no question, then tap the ball or shake your phone: the ball turns to its window and a 20-sided die floats up with the answer.
 
