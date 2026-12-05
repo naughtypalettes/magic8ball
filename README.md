@@ -31,3 +31,7 @@ Edit the `ANSWERS` list at the top of `app.js`.
 - The halftone pass prints two plates: a black key plate (from each pixel's value) and a colour spot plate (the pixel's hue, coverage from its saturation, screened 30° off the key). Grey things print exactly as before; anything coloured prints in colour.
 - After each answer is shown the page fires `window` event `m8b:ask` with `detail: { via: 'tap' | 'shake', answer }`.
 - Collector balls: `collection.js` holds the series, unlock rules and usage stats (`localStorage` keys `m8b.stats`, `m8b.collection`); `rewards.js` counts `m8b:ask` events and draws the header button, Collection sheet and unlock card. Equipping a ball merges its `ink`/`paper` into `customization.js`'s `halftone`. `window.ask8.rewards` exposes the API for testing.
+
+## Glow
+
+`glow.js` draws a coloured light around the ball (Customize → Glow): Halo, Rim or Neon, any colour, brightness, spread, a printed-dot or smooth finish, and an optional pulse. It flares when an answer appears. It is one transparent full-screen quad drawn after the halftone pass, on its own 15° screen so it prints like a second spot ink; the ball's outline is worked out from the camera, so there is no extra scene render. Settings live under `glow` in `customization.js` (`null` = off). `glow-ui.js` adds the controls as `#cz-glow` in the shared `<dialog id="customize">`.
