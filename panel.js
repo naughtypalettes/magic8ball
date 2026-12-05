@@ -43,7 +43,9 @@ export function sheet() {
     })();
     actions.prepend(btn);
   }
-  btn.addEventListener('click', () => dialog.showModal());
+  btn.addEventListener('click', () => { document.body.classList.add('customizing'); dialog.showModal(); });
+  // the ball lifts above the sheet while it is open (style.css), so every change previews live
+  dialog.addEventListener('close', () => document.body.classList.remove('customizing'));
   return dialog;
 }
 
