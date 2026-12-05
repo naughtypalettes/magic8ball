@@ -1,46 +1,57 @@
 // Glow controls, mounted as one section of the shared Customize sheet (<dialog id="customize">).
 import { STYLES, SWATCHES, readGlow, setGlow } from './glow.js';
 
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = new URL('./glow.css', import.meta.url).href;
+document.head.append(css);
+
 const LABEL = { off: 'Off', halo: 'Halo', rim: 'Rim', neon: 'Neon' };
 const NAME = {
   '#ff2e88': 'Hot pink', '#ff5a1f': 'Tangerine', '#ffc400': 'Gold',
   '#2bd96b': 'Lime', '#00b8ff': 'Sky', '#7a4dff': 'Violet',
 };
 
-// The Customize sheet is shared with the other features. If this page doesn't have it yet, make a plain one.
-function sheet() {
+// The Customize sheet is shared with the other features (panel.js). Until that file is on the
+// page, use a plain stand-in with the same addSection() shape.
+function fallbackAddSection({ id, title }) {
   let dlg = document.getElementById('customize');
-  if (dlg) return dlg.querySelector('.cz-sections') || dlg;
-  dlg = document.createElement('dialog');
-  dlg.id = 'customize';
-  dlg.className = 'cz';
-  dlg.setAttribute('aria-label', 'Customize your ball');
-  dlg.innerHTML = `
-    <div class="cz-head"><h2>Customize</h2><button type="button" class="pill" data-close>Done</button></div>`;
-  document.body.append(dlg);
-  dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  const open = document.createElement('button');
-  open.type = 'button';
-  open.id = 'customize-open';
-  open.className = 'pill';
-  open.textContent = 'Customize';
-  open.addEventListener('click', () => dlg.showModal());
-  const top = document.querySelector('.top');
-  const actions = document.createElement('div');
-  actions.className = 'top-actions';
-  top.append(actions);
-  actions.append(open, document.getElementById('sound'));
-  return dlg;
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'customize';
+    dlg.className = 'cz';
+    dlg.setAttribute('aria-label', 'Customize your ball');
+    dlg.innerHTML = `
+      <div class="cz-head"><h2>Customize</h2><button type="button" class="pill" data-close>Done</button></div>
+      <div class="cz-body"></div>`;
+    document.body.append(dlg);
+    dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.id = 'customize-open';
+    open.className = 'pill';
+    open.textContent = 'Customize';
+    open.addEventListener('click', () => dlg.showModal());
+    const actions = document.createElement('div');
+    actions.className = 'top-actions cz-fallback-actions';
+    document.querySelector('.top').append(actions);
+    actions.append(open, document.getElementById('sound'));
+  }
+  const sec = document.createElement('section');
+  sec.className = 'cz-section';
+  sec.id = id;
+  sec.setAttribute('aria-labelledby', `${id}-title`);
+  sec.innerHTML = `<h3 id="${id}-title">${title}</h3>`;
+  (dlg.querySelector('.cz-body') || dlg).append(sec);
+  return sec;
 }
 
-const sec = document.createElement('section');
-sec.className = 'cz-section';
-sec.id = 'cz-glow';
-sec.setAttribute('aria-labelledby', 'cz-glow-title');
-sec.innerHTML = `
-  <h3 id="cz-glow-title">Glow</h3>
-  <div class="gl-seg" role="radiogroup" aria-label="Glow style">
+let addSection = fallbackAddSection;
+try { ({ addSection } = await import('./panel.js')); } catch {}
+
+const sec = addSection({ id: 'cz-glow', title: 'Glow', order: 30 });
+sec.insertAdjacentHTML('beforeend', `  <div class="gl-seg" role="radiogroup" aria-label="Glow style">
     ${STYLES.map((s) => `<label><input type="radio" name="gl-style" value="${s}"><span>${LABEL[s]}</span></label>`).join('')}
   </div>
   <fieldset class="gl-more">
@@ -58,9 +69,7 @@ sec.innerHTML = `
       </div>
       <label class="gl-switch"><input type="checkbox" name="gl-pulse" role="switch"><span>Pulse</span></label>
     </div>
-  </fieldset>`;
-sheet().append(sec);
-
+  </fieldset>`);
 const q = (sel) => sec.querySelector(sel);
 const more = q('.gl-more');
 
