@@ -498,7 +498,7 @@ const tmpQ = new THREE.Quaternion();
 const ID_Q = new THREE.Quaternion();
 
 function ask(via = 'tap') {
-  if (st.phase === 'shake' || st.phase === 'rise') return;
+  if (st.phase === 'shake' || st.phase === 'rise' || st.hold) return;
   unlockAudio();
   slosh();
   buzz([25, 40, 25]);
@@ -555,7 +555,7 @@ function update(now) {
     const k = clamp01(t / RETURN_MS);
     ball.rotation.y = THREE.MathUtils.lerp(st.flipFrom, 0, ease.inOut(k));
     if (k >= 1) st.phase = 'idle';
-  } else if (st.shownAt && ball.rotation.y > 3 && now - st.shownAt > IDLE_RETURN_MS && !drag.on) {
+  } else if (st.shownAt && ball.rotation.y > 3 && now - st.shownAt > IDLE_RETURN_MS && !drag.on && !st.hold) {
     st.phase = 'return';
     st.t0 = now;
     st.flipFrom = ball.rotation.y;
@@ -693,5 +693,6 @@ fontsReady.then(() => {
 
 // Hooks for tests and for features that build on the ball (stickers, colours...).
 // `ball` turns between the 8 side (+Z) and the window side (-Z); add decals to `ball`.
-export { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom, camera, post };
-window.ask8 = { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom, camera, post, state: st };
+// Set `state.hold = true` to pause asking and the auto-turn back (e.g. while editing stickers).
+export { THREE, scene, camera, post, root, ball, shellMat, capMat, halftone, ask, custom, st as state, CAP, WIN };
+window.ask8 = { THREE, scene, camera, post, root, ball, shellMat, capMat, halftone, ask, custom, state: st };
