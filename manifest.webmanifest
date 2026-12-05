@@ -1,6 +1,6 @@
 {
-  "name": "Ask the 8",
-  "short_name": "Ask the 8",
+  "name": "Ask The 8",
+  "short_name": "Ask The 8",
   "description": "A 3D eight ball for quick answers. Tap the ball or shake your phone.",
   "start_url": "./",
   "scope": "./",
