@@ -27,3 +27,7 @@ Edit the `ANSWERS` list at the top of `app.js`.
 - `customization.js` is the one shared settings object (`localStorage` key `m8b.customization`): `get()`, `set(key, value)`, `onChange(fn)`. Keys: `color`, `halftone` (`cellScale`, `angle`, `ink`, `paper`), `glow`, `stickers`. `app.js` applies `color` and `halftone` live.
 - `app.js` exports `THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom` (also on `window.ask8`). Add decals to `ball`: the 8 faces +Z, the window faces -Z.
 - After each answer is shown the page fires `window` event `m8b:ask` with `detail: { via: 'tap' | 'shake', answer }`.
+
+## Glow
+
+`glow.js` draws a coloured light around the ball (Customize → Glow): Halo, Rim or Neon, any colour, brightness, spread, a printed-dot or smooth finish, and an optional pulse. It flares when an answer appears. It is one transparent full-screen quad drawn after the halftone pass, on its own 15° screen so it prints like a second spot ink; the ball's outline is worked out from the camera, so there is no extra scene render. Settings live under `glow` in `customization.js` (`null` = off). `glow-ui.js` adds the controls as `#cz-glow` in the shared `<dialog id="customize">`.

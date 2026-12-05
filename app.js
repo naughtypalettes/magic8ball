@@ -624,5 +624,5 @@ fontsReady.then(() => {
 
 // Hooks for tests and for features that build on the ball (stickers, colours...).
 // `ball` turns between the 8 side (+Z) and the window side (-Z); add decals to `ball`.
-export { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom };
-window.ask8 = { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom, state: st };
+export { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom, camera, post };
+window.ask8 = { THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom, camera, post, state: st };
