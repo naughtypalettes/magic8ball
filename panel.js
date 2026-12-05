@@ -17,7 +17,7 @@ export function sheet() {
         <h2 id="customize-title">Customize</h2>
         <button class="pill" type="button" data-close>Done</button>
       </div>
-      <div class="cz-body"></div>`;
+      <div class="cz-body cz-sections"></div>`;
     document.body.append(dialog);
   }
   dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());

@@ -124,7 +124,7 @@ h1 {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.sheet::backdrop { background: rgb(0 0 0 / 0.28); }
+.sheet::backdrop { background: rgb(0 0 0 / 0.06); }
 .sheet[open] { animation: sheet-up 0.22s ease-out; }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }

@@ -627,8 +627,24 @@ if (!touchDevice) {
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
+// While the Customize sheet is open, slide the view so the ball sits in the space above it.
+let lift = 0;
+function liftView() {
+  const sheetEl = document.getElementById('customize');
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const target = sheetEl?.open ? Math.min(sheetEl.offsetHeight * 0.5, h * 0.3) : 0;
+  const next = reduceMotion ? target : lift + (target - lift) * 0.18;
+  if (Math.abs(next - lift) < 0.25 && Math.abs(target - lift) < 0.25) {
+    if (lift !== target) { lift = target; target ? camera.setViewOffset(w, h, 0, lift, w, h) : camera.clearViewOffset(); }
+    return;
+  }
+  lift = next;
+  camera.setViewOffset(w, h, 0, lift, w, h);
+}
+
 function frame(now) {
   update(now);
+  liftView();
   renderer.setRenderTarget(rt);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
