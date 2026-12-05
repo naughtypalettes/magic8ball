@@ -1,5 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import * as custom from './customization.js';
+import './color.js';
+import './halftone-ui.js';
 
 // ---------------------------------------------------------------------------
 // Answers: 10 yes, 5 maybe, 5 no (original wording)
@@ -275,25 +277,54 @@ const halftone = new THREE.ShaderMaterial({
     angle: { value: Math.PI / 4 },
     paper: { value: new THREE.Vector3(1, 1, 1) },
     ink: { value: new THREE.Vector3(0, 0, 0) },
+    shape: { value: 0 },     // 0 dots, 1 lines, 2 squares, 3 diamonds, 4 cross-hatch
+    contrast: { value: 1 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
     uniform sampler2D tScene; uniform vec2 res; uniform float cell; uniform float angle; uniform vec3 paper; uniform vec3 ink;
+    uniform float shape; uniform float contrast;
     varying vec2 vUv;
+    vec3 inkOf(vec2 uv) { return pow(clamp(texture2D(tScene, uv).rgb, 0.0, 1.0), vec3(1.0 / 2.2)); }
+    // Key (black) plate tone: the pixel's value, so a grey scene prints exactly as luminance
+    // and a coloured surface is shaded by its own darkness, leaving the hue to the spot plate.
+    // On coloured surfaces the key plate is lifted, so the hue reads instead of drowning in black dots.
     float lum(vec2 uv) {
-      vec3 c = clamp(texture2D(tScene, uv).rgb, 0.0, 1.0);
-      return pow(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1.0 / 2.2);
+      vec3 c = inkOf(uv);
+      float v = max(c.r, max(c.g, c.b)), chroma = v - min(c.r, min(c.g, c.b));
+      float sat = (chroma / max(v, 1e-4)) * smoothstep(0.05, 0.14, chroma);
+      float l = mix(v, pow(v, 0.5), sat);
+      return clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
     }
+    // Spot (colour) plate: ink = the hue at full value, coverage = saturation.
+    // Near-grey pixels get no spot ink, so the default black ball is untouched.
+    vec4 spotOf(vec2 uv) {
+      vec3 c = inkOf(uv);
+      float v = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+      float chroma = v - lo;
+      float s = (chroma / max(v, 1e-4)) * smoothstep(0.05, 0.14, chroma);
+      return vec4(c / max(v, 1e-4), s);
+    }
+    vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
     void main() {
-      float ca = cos(angle), sa = sin(angle);
       vec2 px = vUv * res;
-      vec2 p = vec2(ca * px.x - sa * px.y, sa * px.x + ca * px.y);
-      vec2 cc = (floor(p / cell) + 0.5) * cell;
-      vec2 cpx = vec2(ca * cc.x + sa * cc.y, -sa * cc.x + ca * cc.y);
-      float l = lum(clamp(cpx / res, 0.0, 1.0));
-      float d = length(p - cc) / cell;
-      float r = sqrt(1.0 - l) * 0.74;
       float aa = 0.9 / cell;
+
+      // key plate
+      vec2 p = rot(px, angle);
+      vec2 cc = (floor(p / cell) + 0.5) * cell;
+      // lines run along the screen angle, so sample tone along the line rather than per cell
+      if (shape > 0.5 && shape < 1.5) cc.x = p.x;
+      vec2 cpx = rot(cc, -angle);
+      float l = lum(clamp(cpx / res, 0.0, 1.0));
+      vec2 q = abs(p - cc) / cell;   // 0..0.5 inside the cell
+      float k = 1.0 - l;             // ink coverage wanted
+      float d, r;
+      if (shape < 0.5)      { d = length(q);     r = sqrt(k) * 0.74; }           // round dots
+      else if (shape < 1.5) { d = q.y;           r = k * 0.52; }                 // lines
+      else if (shape < 2.5) { d = max(q.x, q.y); r = sqrt(k) * 0.52; }           // squares
+      else if (shape < 3.5) { d = q.x + q.y;     r = sqrt(k) * 0.74; }           // diamonds
+      else                  { d = min(q.x, q.y); r = (1.0 - sqrt(l)) * 0.52; }   // cross-hatch
       float amt = 1.0 - smoothstep(r - aa, r + aa, d);
       float L = lum(vUv);
       // where a hard edge crosses the cell (lettering, the 8, glints) print it sharp instead of as dots
@@ -301,7 +332,19 @@ const halftone = new THREE.ShaderMaterial({
       amt = mix(amt, 1.0 - smoothstep(0.45, 0.55, L), edge);
       amt = mix(amt, 1.0, smoothstep(0.1, 0.03, L));
       amt = mix(amt, 0.0, smoothstep(0.86, 0.96, L));
-      gl_FragColor = vec4(mix(paper, ink, amt), 1.0);
+
+      // spot plate on its own screen angle, 30 degrees off the key plate
+      float sAng = angle - 0.5236;
+      vec2 sp = rot(px, sAng);
+      vec2 sc = (floor(sp / cell) + 0.5) * cell;
+      vec4 spot = spotOf(clamp(rot(sc, -sAng) / res, 0.0, 1.0));
+      float sr = sqrt(spot.a) * 0.78;
+      float sAmt = (1.0 - smoothstep(sr - aa, sr + aa, length(sp - sc) / cell)) * step(0.02, spot.a);
+      vec4 here = spotOf(vUv);
+      sAmt = mix(sAmt, step(0.5, here.a), smoothstep(0.3, 0.5, abs(here.a - spot.a)));
+
+      vec3 col = mix(paper, ink, amt) * mix(vec3(1.0), spot.rgb, sAmt);
+      gl_FragColor = vec4(col, 1.0);
     }`,
   depthTest: false,
   depthWrite: false,
@@ -314,15 +357,40 @@ const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 // Customisation (see customization.js)
 // ---------------------------------------------------------------------------
 let baseCell = 8;
+// While the Customize sheet is open (body.customizing), the camera frames the ball smaller and higher,
+// above the sheet, so every change previews live. Dots shrink with it to keep the same look.
+const lift = { t: 0, scale: 1 };
+function updateLift() {
+  const target = document.body.classList.contains('customizing') ? 1 : 0;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (lift.t === target && lift.w === w && lift.h === h) return;
+  lift.w = w; lift.h = h;
+  lift.t = reduceMotion ? target : lift.t + (target - lift.t) * 0.18;
+  if (Math.abs(target - lift.t) < 0.002) lift.t = target;
+  const k = ease.inOut(lift.t);
+  lift.scale = 1 - 0.4 * k;
+  camera.zoom = lift.scale;
+  if (k === 0) camera.clearViewOffset();
+  else camera.setViewOffset(w, h, 0, h * 0.2 * k, w, h);
+  camera.updateProjectionMatrix();
+  applyCustom();
+}
 const hexToVec = (hex, v) => { const c = new THREE.Color(hex).getRGB({}, THREE.SRGBColorSpace); return v.set(c.r, c.g, c.b); };
 function applyCustom() {
   const c = custom.get();
   const h = { ...custom.defaults.halftone, ...(c.halftone || {}) };
   shellMat.color.set(c.color || custom.defaults.color);
-  halftone.uniforms.cell.value = baseCell * (h.cellScale || 1);
+  halftone.uniforms.cell.value = baseCell * (h.cellScale || 1) * lift.scale;
   halftone.uniforms.angle.value = THREE.MathUtils.degToRad(h.angle ?? 45);
   hexToVec(h.ink, halftone.uniforms.ink.value);
   hexToVec(h.paper, halftone.uniforms.paper.value);
+  halftone.uniforms.shape.value = Math.max(0, custom.HALFTONE_STYLES.indexOf(h.style));
+  halftone.uniforms.contrast.value = h.contrast ?? 1;
+  // the page chrome prints in the same ink on the same paper as the ball
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--ink', h.ink);
+  rootStyle.setProperty('--paper', h.paper);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', h.paper);
 }
 custom.onChange(applyCustom);
 
@@ -599,6 +667,7 @@ if (!touchDevice) {
 // ---------------------------------------------------------------------------
 function frame(now) {
   update(now);
+  updateLift();
   renderer.setRenderTarget(rt);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
