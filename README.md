@@ -26,4 +26,7 @@ Edit the `ANSWERS` list at the top of `app.js`.
 
 - `customization.js` is the one shared settings object (`localStorage` key `m8b.customization`): `get()`, `set(key, value)`, `onChange(fn)`. Keys: `color`, `halftone` (`cellScale`, `angle`, `ink`, `paper`), `glow`, `stickers`. `app.js` applies `color` and `halftone` live.
 - `app.js` exports `THREE, scene, root, ball, shellMat, capMat, halftone, ask, custom` (also on `window.ask8`). Add decals to `ball`: the 8 faces +Z, the window faces -Z.
+- `panel.js` is the shared Customize sheet (palette button in the header). Add your controls with `addSection({ id, title, order })`, which returns the `<section>` to fill (color uses order 10).
+- `color.js` is the ball colour picker: preset swatches in `PALETTE` plus a custom colour, saved as `color`.
+- The halftone pass prints two plates: a black key plate (from each pixel's value) and a colour spot plate (the pixel's hue, coverage from its saturation, screened 30° off the key). Grey things print exactly as before; anything coloured prints in colour.
 - After each answer is shown the page fires `window` event `m8b:ask` with `detail: { via: 'tap' | 'shake', answer }`.

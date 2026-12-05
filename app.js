@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import * as custom from './customization.js';
+import './color.js';
 
 // ---------------------------------------------------------------------------
 // Answers: 10 yes, 5 maybe, 5 no (original wording)
@@ -280,20 +281,37 @@ const halftone = new THREE.ShaderMaterial({
   fragmentShader: `
     uniform sampler2D tScene; uniform vec2 res; uniform float cell; uniform float angle; uniform vec3 paper; uniform vec3 ink;
     varying vec2 vUv;
+    vec3 inkOf(vec2 uv) { return pow(clamp(texture2D(tScene, uv).rgb, 0.0, 1.0), vec3(1.0 / 2.2)); }
+    // Key (black) plate tone: the pixel's value, so a grey scene prints exactly as luminance
+    // and a coloured surface is shaded by its own darkness, leaving the hue to the spot plate.
+    // On coloured surfaces the key plate is lifted, so the hue reads instead of drowning in black dots.
     float lum(vec2 uv) {
-      vec3 c = clamp(texture2D(tScene, uv).rgb, 0.0, 1.0);
-      return pow(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1.0 / 2.2);
+      vec3 c = inkOf(uv);
+      float v = max(c.r, max(c.g, c.b)), chroma = v - min(c.r, min(c.g, c.b));
+      float sat = (chroma / max(v, 1e-4)) * smoothstep(0.05, 0.14, chroma);
+      return mix(v, pow(v, 0.5), sat);
     }
+    // Spot (colour) plate: ink = the hue at full value, coverage = saturation.
+    // Near-grey pixels get no spot ink, so the default black ball is untouched.
+    vec4 spotOf(vec2 uv) {
+      vec3 c = inkOf(uv);
+      float v = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+      float chroma = v - lo;
+      float s = (chroma / max(v, 1e-4)) * smoothstep(0.05, 0.14, chroma);
+      return vec4(c / max(v, 1e-4), s);
+    }
+    vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
     void main() {
-      float ca = cos(angle), sa = sin(angle);
       vec2 px = vUv * res;
-      vec2 p = vec2(ca * px.x - sa * px.y, sa * px.x + ca * px.y);
+      float aa = 0.9 / cell;
+
+      // key plate
+      vec2 p = rot(px, angle);
       vec2 cc = (floor(p / cell) + 0.5) * cell;
-      vec2 cpx = vec2(ca * cc.x + sa * cc.y, -sa * cc.x + ca * cc.y);
+      vec2 cpx = rot(cc, -angle);
       float l = lum(clamp(cpx / res, 0.0, 1.0));
       float d = length(p - cc) / cell;
       float r = sqrt(1.0 - l) * 0.74;
-      float aa = 0.9 / cell;
       float amt = 1.0 - smoothstep(r - aa, r + aa, d);
       float L = lum(vUv);
       // where a hard edge crosses the cell (lettering, the 8, glints) print it sharp instead of as dots
@@ -301,7 +319,19 @@ const halftone = new THREE.ShaderMaterial({
       amt = mix(amt, 1.0 - smoothstep(0.45, 0.55, L), edge);
       amt = mix(amt, 1.0, smoothstep(0.1, 0.03, L));
       amt = mix(amt, 0.0, smoothstep(0.86, 0.96, L));
-      gl_FragColor = vec4(mix(paper, ink, amt), 1.0);
+
+      // spot plate on its own screen angle, 30 degrees off the key plate
+      float sAng = angle - 0.5236;
+      vec2 sp = rot(px, sAng);
+      vec2 sc = (floor(sp / cell) + 0.5) * cell;
+      vec4 spot = spotOf(clamp(rot(sc, -sAng) / res, 0.0, 1.0));
+      float sr = sqrt(spot.a) * 0.78;
+      float sAmt = (1.0 - smoothstep(sr - aa, sr + aa, length(sp - sc) / cell)) * step(0.02, spot.a);
+      vec4 here = spotOf(vUv);
+      sAmt = mix(sAmt, step(0.5, here.a), smoothstep(0.3, 0.5, abs(here.a - spot.a)));
+
+      vec3 col = mix(paper, ink, amt) * mix(vec3(1.0), spot.rgb, sAmt);
+      gl_FragColor = vec4(col, 1.0);
     }`,
   depthTest: false,
   depthWrite: false,
